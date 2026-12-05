@@ -26,7 +26,7 @@ Ninguna fuente necesita credenciales: no hay secretos en el repositorio.
 ## Cómo ejecutar
 
 1. **Entorno:** Databricks Free Edition, cómputo **Serverless**. Clonar este repositorio como *Git folder* (Workspace → Create → Git folder).
-2. **Configuración:** abrir `notebooks/00_config` y pulsar **Run all**. Crea el esquema `workspace.etl_t1` y los volúmenes `raw` y `ops`. La última celda fallará indicando que faltan los respaldos: es lo esperado.
+2. **Configuración:** abrir `00_config` y pulsar **Run all**. Crea el esquema `workspace.etl_t1` y los volúmenes `raw` y `ops`. La última celda fallará indicando que faltan los respaldos: es lo esperado.
 3. **Respaldos (fallback):** descomprimir `muestras/ETL_T1_respaldos.zip` (3,3 MB) y subir los 5 ficheros, sin cambiarles el nombre, a `/Volumes/workspace/etl_t1/raw/backup/` (Catalog → workspace → etl_t1 → Volumes → raw → backup → Upload to this volume):
    - `ree_precios_mercado_horario_2023-01_2026-10.json`
    - `ree_demanda_diaria_2023-01_2026-10.json`
@@ -53,15 +53,14 @@ Si Databricks no tiene salida a Internet, los notebooks usan automáticamente lo
 ## Estructura del repositorio
 
 ```
-notebooks/
-  00_config                  parámetros, volúmenes y funciones comunes
-  01_extraccion_bronze       APIs y CSV → 5 tablas bronze
-  02_perfilado               perfilado y problemas de calidad
-  03_transformacion_silver   14 reglas, cuarentenas, restricciones y comentarios
-  04_metricas_calidad        métricas antes/después y controles assert
-muestras/                    ETL_T1_respaldos.zip (los 5 ficheros de respaldo, < 5 MB)
-                             frankfurter_currencies.json (respaldo del maestro de monedas)
-docs/                        memoria
+00_config.ipynb                parámetros, volúmenes y funciones comunes
+01_extraccion_bronze.ipynb     APIs y CSV → 5 tablas bronze
+02_perfilado.ipynb             perfilado y problemas de calidad
+03_transformacion_silver.ipynb 14 reglas, cuarentenas, restricciones y comentarios
+04_metricas_calidad.ipynb      métricas antes/después y controles assert
+muestras/                      ETL_T1_respaldos.zip (los 5 ficheros de respaldo, < 5 MB)
+                               frankfurter_currencies.json (respaldo del maestro de monedas)
+docs/                          memoria
 ```
 
 ## Tablas que genera (`workspace.etl_t1`)
