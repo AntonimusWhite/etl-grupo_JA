@@ -103,6 +103,6 @@ Definición en `docs/job_t2.yaml`; evidencias en `docs/job_grafo.png`, `docs/job
 ## Entrega
 
 - Trabajo 1: etiqueta `entrega-t1`.
-- Trabajo 2: etiqueta `entregat2`.
+- Trabajo 2: etiqueta `entrega-t2`.
 
 Memorias en `docs/` y en Canvas.
