@@ -1,0 +1,50 @@
+resources:
+  jobs:
+    etl_t2_energia:
+      name: etl_t2_energia
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: /Workspace/Users/juanjaime.llosa@cunef.edu/etl-grupo_JA/01_extraccion_bronze
+            source: WORKSPACE
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: /Workspace/Users/juanjaime.llosa@cunef.edu/etl-grupo_JA/03_transformacion_silver
+            source: WORKSPACE
+        - task_key: dimensiones
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: /Workspace/Users/juanjaime.llosa@cunef.edu/etl-grupo_JA/06_gold_dimensiones
+            source: WORKSPACE
+        - task_key: hechos
+          depends_on:
+            - task_key: dimensiones
+          notebook_task:
+            notebook_path: /Workspace/Users/juanjaime.llosa@cunef.edu/etl-grupo_JA/07_gold_hechos
+            source: WORKSPACE
+        - task_key: incremental
+          depends_on:
+            - task_key: hechos
+          notebook_task:
+            notebook_path: /Workspace/Users/juanjaime.llosa@cunef.edu/etl-grupo_JA/08_gold_incremental
+            source: WORKSPACE
+        - task_key: calidad
+          depends_on:
+            - task_key: incremental
+          notebook_task:
+            notebook_path: /Workspace/Users/juanjaime.llosa@cunef.edu/etl-grupo_JA/09_calidad_gold
+            source: WORKSPACE
+      queue:
+        enabled: true
+      parameters:
+        - name: catalogo
+          default: workspace
+        - name: esquema
+          default: etl_t1
+        - name: mes_proceso
+          default: ""
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/juanjaime.llosa@cunef.edu
