@@ -1,11 +1,11 @@
-# Trabajo 1 · Pipeline de ingesta y calidad del dato
+# Trabajos 1 y 2 · Pipeline de ingesta, calidad del dato y modelo dimensional
 
 **Extracción, Transformación y Carga (ETL)** · Máster Universitario en Ciencia de Datos e IA · CUNEF 2026-27
 **Grupo:** Juan Jaime Llosa Miguel-Romero · Ariel Nájera Peso
 
 ## Dominio y preguntas
 
-Energía, precios y divisas en España entre enero de 2023 y octubre de 2026. Integramos el precio de la electricidad, la demanda eléctrica, el IPC y los tipos de cambio, y los cruzamos por mes (`anio_mes`). Las preguntas se responderán en el Trabajo 2:
+Energía, precios y divisas en España entre enero de 2023 y octubre de 2026. Integramos el precio de la electricidad, la demanda eléctrica, el IPC y los tipos de cambio, y los cruzamos por mes (`anio_mes`). Las preguntas se responden en el Trabajo 2 (`10_preguntas_negocio`):
 
 1. ¿Se mueve el IPC del grupo «Vivienda, agua, electricidad, gas y otros combustibles» con el precio medio mensual de la luz (PVPC y spot)?
 2. ¿Cómo evoluciona la demanda eléctrica mensual frente al IPC general?
@@ -48,7 +48,7 @@ Si Databricks no tiene salida a Internet, los notebooks usan automáticamente lo
 |---|---|---|
 | `CATALOG`, `SCHEMA` | `workspace`, `etl_t1` | Dónde se crean las tablas |
 | `FECHA_INI`, `FECHA_FIN` | `2023-01-01`, `2026-10-31` | Periodo que se extrae |
-| `USAR_API` | `True` | `False` fuerza el fallback (para probarlo) |
+| `USAR_API` | `False` | Carga inicial congelada: lee la foto del T1 desde `raw/backup` (corte 31/10/2026). Con `True` llama a las APIs |
 
 ## Estructura del repositorio
 
@@ -58,9 +58,15 @@ Si Databricks no tiene salida a Internet, los notebooks usan automáticamente lo
 02_perfilado.ipynb             perfilado y problemas de calidad
 03_transformacion_silver.ipynb 14 reglas, cuarentenas, restricciones y comentarios
 04_metricas_calidad.ipynb      métricas antes/después y controles assert
+05_config_gold.ipynb           T2 · parámetros del Job, colores y funciones comunes de gold
+06_gold_dimensiones.ipynb      T2 · 5 dimensiones (dim_serie_precio como SCD tipo 2)
+07_gold_hechos.ipynb           T2 · 4 tablas de hechos y la vista gold_mensual
+08_gold_incremental.ipynb      T2 · carga incremental por watermark y MERGE, con prueba de idempotencia
+09_calidad_gold.ipynb          T2 · 20 comprobaciones de gold (hace fallar el Job si algo no cuadra)
+10_preguntas_negocio.ipynb     T2 · las 5 preguntas en SQL, con gráficos e interpretación
 muestras/                      ETL_T1_respaldos.zip (los 5 ficheros de respaldo, < 5 MB)
                                frankfurter_currencies.json (respaldo del maestro de monedas)
-docs/                          memoria
+docs/                          memorias, diagrama de arquitectura y evidencias del Job
 ```
 
 ## Tablas que genera (`workspace.etl_t1`)
@@ -72,6 +78,31 @@ docs/                          memoria
 
 Resultado: la calidad media, medida con 9 métricas, pasa del **74,1 %** (bronze) al **99,99 %** (silver).
 
+## Trabajo 2 · Capa gold y orquestación
+
+### Cómo ejecutar
+
+Con bronze y silver ya creados (pasos anteriores), ejecutar en orden con **Run all**: `06_gold_dimensiones` → `07_gold_hechos` → `08_gold_incremental` → `09_calidad_gold` → `10_preguntas_negocio`. `05_config_gold` no se ejecuta solo: lo cargan los demás con `%run`.
+
+### Carga inicial congelada e incremental
+
+Al repetir la carga del T1 vimos que las fuentes cambian con el tiempo (el INE publicó el IPC de noviembre, que antes llegaba vacío). Para que el resultado sea reproducible, la carga inicial usa la foto del T1 (`USAR_API = False`, corte 31/10/2026). Solo `08_gold_incremental` llama a la API: calcula el watermark (última hora cargada), pide a REData el mes siguiente (noviembre de 2026) y lo integra con `MERGE` en bronze, silver y gold. La segunda pasada del mismo lote no inserta ni actualiza nada.
+
+### Modelo dimensional (`workspace.etl_t1`)
+
+- **Dimensiones:** `dim_fecha` (1.461, conformada), `dim_serie_precio` (4, SCD tipo 2 sobre la granularidad de origen), `dim_moneda` (31), `dim_territorio` (21), `dim_grupo_ecoicop` (15). Claves subrogadas `xxhash64` y miembro desconocido `-1`.
+- **Hechos:** `fact_precio_electricidad` (68.640, grano serie y hora), `fact_demanda_diaria` (1.400), `fact_tipo_cambio` (40.571), `fact_ipc` (12.880)
+- **Vista mensual:** `gold_mensual` (47 meses)
+
+### Job
+
+Job `etl_t2_energia` (serverless), 6 tareas: `01_extraccion_bronze` → `03_transformacion_silver` → `06_gold_dimensiones` → `07_gold_hechos` → `08_gold_incremental` → `09_calidad_gold`.
+Parámetros: `catalogo` (`workspace`), `esquema` (`etl_t1`) y `mes_proceso` (vacío = mes siguiente al último cargado).
+Definición en `docs/job_t2.yaml`; evidencias en `docs/job_grafo.png`, `docs/job_ejecucion.png` y `docs/describe_history.png`. Diagrama: `docs/arquitectura.png`.
+
 ## Entrega
 
-Etiqueta de la versión entregada: `entrega-t1`. Memoria: `docs/` y Canvas.
+- Trabajo 1: etiqueta `entrega-t1`.
+- Trabajo 2: etiqueta `entrega-t2`.
+
+Memorias en `docs/` y en Canvas.
